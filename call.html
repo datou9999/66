@@ -1,160 +1,222 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>在线客服通话</title>
-  <style>
-    /* 样式设置 */
-    body {
-      font-family: Arial, sans-serif;
-      background-color: #f9f9f9;
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-    }
-    .main-content {
-      text-align: center;
-      margin-top: 30px;
-    }
-    .main-content h1 {
-      font-size: 2rem;
-      color: #333;
-    }
-    button {
-      padding: 20px 60px;
-      font-size: 1.4rem;
-      cursor: pointer;
-      border-radius: 10px;
-      border: none;
-      margin: 10px;
-      background-color: #007bff;
-      color: white;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-      transition: background-color 0.3s, transform 0.3s;
-      width: 200px;
-    }
-    button:disabled {
-      background-color: #cccccc;
-      cursor: not-allowed;
-    }
-    button:hover {
-      background-color: #0056b3;
-      transform: translateY(-2px);
-    }
-    button:active {
-      background-color: #004085;
-      transform: translateY(0);
-    }
-    #callStatus {
-      font-size: 1.5rem;
-      color: #333;
-      margin-top: 20px;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>在线客服</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    margin: 0; padding: 0;
+    min-height: 100vh;
+    background: linear-gradient(145deg, #e0ecff, #f9f9f9);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    background: #ffffff;
+    max-width: 420px;
+    width: 100%;
+    border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+    padding: 30px 25px 40px;
+    text-align: center;
+  }
+  h2 {
+    margin: 0 0 18px;
+    color: #1d2d50;
+    font-size: 24px;
+    font-weight: 600;
+  }
+  #callStatus {
+    margin: 15px 0 25px;
+    font-size: 16px;
+    color: #444;
+    min-height: 24px;
+  }
+  button {
+    background-color: #007bff;
+    color: #fff;
+    border: none;
+    padding: 13px 35px;
+    border-radius: 50px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+  }
+  button:hover:not(:disabled) { background-color: #0056b3; transform: scale(1.02); }
+  button:disabled { background-color: #c0d8ff; cursor: not-allowed; }
+  #hangupButton { background-color: #dc3545; margin-left: 12px; }
+  #hangupButton:hover:not(:disabled) { background-color: #a71d2a; }
+  audio { display: none; }
+  @media (max-width: 480px) {
+    .container { padding: 25px 20px 30px; }
+    button { width: 100%; padding: 14px; margin: 8px 0; }
+    #hangupButton { margin-left: 0; }
+  }
+</style>
 </head>
 <body>
-  <div class="main-content">
-    <h1>在线客服通话</h1>
-    <button id="callButton">📞 呼叫客服</button>
+  <div class="container">
+    <h2>在线客服系统</h2>
+    <div id="callStatus">等待呼叫</div>
+    <button id="callButton" disabled>📞 呼叫客服</button>
     <button id="hangupButton" disabled>🛑 挂断</button>
-    <div id="callStatus">未呼叫</div>
-    <audio id="audioRemote" autoplay></audio>
+    <audio id="audioRemote" autoplay playsinline></audio>
   </div>
 
   <script src="https://webrtc.github.io/adapter/adapter-latest.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jssip@3.0.10/dist/jssip.min.js"></script>
-
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    JsSIP.debug.enable('JsSIP:*');
+
+    (function(){
       const callBtn = document.getElementById('callButton');
-      const hangBtn = document.getElementById('hangupButton');
-      const statusDisplay = document.getElementById('callStatus');
+      const hangupBtn = document.getElementById('hangupButton');
+      const callStatus = document.getElementById('callStatus');
       const remoteAudio = document.getElementById('audioRemote');
 
+      let ua = null;
       let session = null;
-      let isCalling = false;
 
-      const socket = new JsSIP.WebSocketInterface('wss://123.xin.anjre.cn:8089/ws');
-      const configuration = {
-        sockets: [socket],
-        uri: 'sip:1001@123.xin.anjre.cn',
-        password: 'Aa6363463@',
-        display_name: '网页客户',
-        session_timers: false,
-        register: true
-      };
+      function setStatus(text){
+        callStatus.textContent = text;
+      }
 
-      const ua = new JsSIP.UA(configuration);
-      ua.start();
+      async function getMicPermission(){
+        try {
+          setStatus('请求麦克风权限...');
+          await navigator.mediaDevices.getUserMedia({ audio: true });
+          setStatus('麦克风权限已允许，准备呼叫');
+          callBtn.disabled = false;
+        } catch (err) {
+          console.error('麦克风权限被拒绝:', err);
+          setStatus('请允许麦克风权限');
+          alert('请允许麦克风权限，否则无法呼叫客服');
+          callBtn.disabled = true;
+        }
+      }
 
-      ua.on('registered', () => console.log('✅ 注册成功'));
-      ua.on('registrationFailed', e => console.error('❌ 注册失败', e));
-      ua.on('disconnected', () => console.warn('SIP WebSocket 断开'));
-      ua.on('newRTCSession', e => {
-        session = e.session;
-        session.connection.addEventListener('addstream', evt => {
-          if (evt.stream) {
-            remoteAudio.srcObject = evt.stream;
-            remoteAudio.play().catch(console.warn);
+      function setupUA(){
+        const socket = new JsSIP.WebSocketInterface('wss://datou.ddns.net:8089/ws');
+        const config = {
+          sockets: [socket],
+          uri: 'sip:0001@datou.ddns.net',
+          password: 'Aa666888@@',
+          session_timers: false,
+          register: true,
+          pcConfig: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' }
+            ]
+          },
+          connection_recovery_max_interval: 30,
+          connection_recovery_min_interval: 2,
+          connection_recovery: true
+        };
+
+        ua = new JsSIP.UA(config);
+
+        ua.on('connected', () => {
+          console.log('SIP websocket 已连接');
+          setStatus('SIP WebSocket 已连接');
+        });
+        ua.on('registered', () => {
+          console.log('SIP 已注册');
+          setStatus('注册成功，准备呼叫');
+          callBtn.disabled = false;
+        });
+        ua.on('registrationFailed', (e) => {
+          console.error('注册失败', e);
+          setStatus('注册失败，请检查账号或服务器');
+          callBtn.disabled = true;
+        });
+        ua.on('disconnected', () => {
+          console.warn('网络断开');
+          setStatus('网络断开，请刷新页面');
+          callBtn.disabled = true;
+          hangupBtn.disabled = true;
+        });
+
+        ua.on('newRTCSession', (e) => {
+          if (session) {
+            e.session.terminate();
+            return;
           }
+          session = e.session;
+
+          session.on('ended', () => {
+            setStatus('通话结束');
+            callBtn.disabled = false;
+            hangupBtn.disabled = true;
+            session = null;
+            remoteAudio.srcObject = null;
+          });
+
+          session.on('failed', (e) => {
+            console.error('通话失败', e);
+            setStatus('呼叫失败: ' + (e.cause || '未知原因'));
+            callBtn.disabled = false;
+            hangupBtn.disabled = true;
+            session = null;
+            remoteAudio.srcObject = null;
+          });
+
+          session.on('accepted', () => {
+            setStatus('通话中');
+            callBtn.disabled = true;
+            hangupBtn.disabled = false;
+          });
+
+          // 最新浏览器使用 track 事件
+          session.connection.addEventListener('track', (e) => {
+            remoteAudio.srcObject = e.streams[0];
+            remoteAudio.play().catch(err => {
+              console.warn('播放音频失败:', err);
+            });
+          });
+        });
+
+        ua.start();
+      }
+
+      callBtn.addEventListener('click', () => {
+        if(!ua || !ua.isRegistered()) {
+          setStatus('尚未注册，无法呼叫');
+          return;
+        }
+        if(session) {
+          setStatus('通话已在进行中');
+          return;
+        }
+        setStatus('呼叫客服中...');
+        callBtn.disabled = true;
+        hangupBtn.disabled = false;
+
+        session = ua.call('sip:8008@datou.ddns.net', {
+          mediaConstraints: { audio: true, video: false }
         });
       });
 
-      callBtn.addEventListener('click', makeCall);
-      hangBtn.addEventListener('click', hangupCall);
-
-      async function makeCall() {
-        if (isCalling) return;
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-          const source = audioContext.createMediaStreamSource(stream);
-          const destination = audioContext.createMediaStreamDestination();
-          source.connect(destination);
-          session = ua.call('sip:8008@123.xin.anjre.cn', {
-            mediaConstraints: { audio: true, video: false },
-            rtcOfferConstraints: { offerToReceiveAudio: 1, offerToReceiveVideo: 0 }
-          });
-          session.connection.addEventListener('addstream', evt => {
-            if (evt.stream) {
-              remoteAudio.srcObject = evt.stream;
-              remoteAudio.play().catch(console.warn);
-            }
-          });
-          isCalling = true;
-          callBtn.disabled = true;
-          hangBtn.disabled = false;
-          updateStatus("拨号中...");
-        } catch (err) {
-          alert('请允许使用麦克风');
-          console.error('麦克风获取失败:', err);
-        }
-      }
-
-      function hangupCall() {
-        if (session) session.terminate();
-        resetUI();
-      }
-
-      function resetUI() {
-        isCalling = false;
-        callBtn.disabled = false;
-        hangBtn.disabled = true;
-        updateStatus("未呼叫");
-        session = null;
-      }
-
-      function updateStatus(text) {
-        statusDisplay.textContent = text;
-      }
-
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-          alert("请保持页面前台以确保通话顺畅");
+      hangupBtn.addEventListener('click', () => {
+        if(session){
+          session.terminate();
+          setStatus('通话已挂断');
+          callBtn.disabled = false;
+          hangupBtn.disabled = true;
+          session = null;
+          remoteAudio.srcObject = null;
         }
       });
-    });
+
+      callBtn.disabled = true;
+      hangupBtn.disabled = true;
+
+      getMicPermission();
+      setupUA();
+    })();
   </script>
 </body>
 </html>
