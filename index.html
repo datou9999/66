@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#e60012">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="//cdn.jsdelivr.net">
 <title>顺丰速运 - 在线客服</title>
 
 <style>
@@ -385,7 +388,7 @@ body {
       顺丰速运，为您提供专业、便捷的配送服务。<br>
       如需咨询配送进度，请联系配送人员。
     </div>
-    <button class="call-main" id="openCall">☎ 点击联系配送小哥</button>
+    <button class="call-main" id="openCall">☎ 联系配送小哥</button>
     <div class="status" id="callStatus">正在连接客服系统...</div>
     <button class="hangup-btn" id="hangupCall">挂断通话</button>
   </div>
@@ -432,13 +435,20 @@ body {
 <!-- 远端音频播放 -->
 <audio id="audioRemote" autoplay playsinline></audio>
 
-<script src="https://webrtc.github.io/adapter/adapter-latest.js"></script>
+<div id="audioControls" style="position:fixed;left:16px;bottom:16px;z-index:25;background:#fff;padding:9px 13px;border-radius:22px;box-shadow:0 2px 12px rgba(0,0,0,.12);font-size:12px;color:#555">
+  通话音量
+  <input id="volumeControl" type="range" min="0.5" max="2.5" step="0.1" value="1.6" style="width:105px;vertical-align:middle">
+  <span id="volumeValue">160%</span>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/jssip@3.0.10/dist/jssip.min.js"></script>
 
 <script>
-JsSIP.debug.enable('JsSIP:*');
+// 正式页面关闭 JsSIP 全量调试，减少控制台噪声与性能开销。
+JsSIP.debug.disable('JsSIP:*');
 
 (function() {
+
   const SIP_SERVER = 'wss://datou.myvnc.com:8089/ws';
   const SIP_URI = 'sip:101@datou.myvnc.com';
   const SIP_PASSWORD = '6b78da6d369af4cae16264b9759f7794';
@@ -467,202 +477,473 @@ JsSIP.debug.enable('JsSIP:*');
   let currentPC = null;
   let callInProgress = false;
 
+  let audioContext = null;
+  let audioGain = null;
+  let mediaSource = null;
+  let wakeLock = null;
+  let silentOscillator = null;
+  let silentDestination = null;
+
+  // 防止普通用户误操作
+  // 只能拦截常见快捷键，不能真正保护网页源码。
+  document.addEventListener('contextmenu', function(e) {
+    e.preventDefault();
+  });
+
+  document.addEventListener('keydown', function(e) {
+    const key = (e.key || '').toLowerCase();
+
+    const blocked =
+      key === 'f12' ||
+      (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(key)) ||
+      (e.ctrlKey && ['u', 's'].includes(key));
+
+    if (blocked) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  const volumeControl = document.getElementById('volumeControl');
+  const volumeValue = document.getElementById('volumeValue');
+
+  // 无麦克风时创建静音音轨
+  function createSilentAudioStream() {
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioCtx) {
+      throw new Error('浏览器不支持 Web Audio');
+    }
+
+    if (!audioContext) {
+      audioContext = new AudioCtx();
+    }
+
+    silentDestination = audioContext.createMediaStreamDestination();
+
+    silentOscillator = audioContext.createOscillator();
+
+    const silentGain = audioContext.createGain();
+
+    silentGain.gain.value = 0;
+
+    silentOscillator.connect(silentGain);
+    silentGain.connect(silentDestination);
+
+    silentOscillator.start();
+
+    return silentDestination.stream;
+  }
+
+  // 远端音量增强
+  function setupAudioGain() {
+
+    if (audioGain) return;
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioCtx) {
+      audioRemote.volume = 1;
+      return;
+    }
+
+    audioContext = new AudioCtx();
+
+    mediaSource = audioContext.createMediaElementSource(audioRemote);
+
+    audioGain = audioContext.createGain();
+
+    audioGain.gain.value = Number(volumeControl.value);
+
+    mediaSource.connect(audioGain);
+
+    audioGain.connect(audioContext.destination);
+  }
+
+  function updateVolume() {
+
+    const value = Number(volumeControl.value);
+
+    if (audioGain) {
+      audioGain.gain.setTargetAtTime(
+        value,
+        audioContext.currentTime,
+        0.03
+      );
+    } else {
+      audioRemote.volume = Math.min(1, value);
+    }
+
+    volumeValue.textContent = Math.round(value * 100) + '%';
+  }
+
+  volumeControl.addEventListener('input', updateVolume);
+
+  // 尝试保持屏幕唤醒
+  async function requestWakeLock() {
+
+    if (!('wakeLock' in navigator) || !callInProgress) return;
+
+    try {
+
+      if (!wakeLock) {
+
+        wakeLock = await navigator.wakeLock.request('screen');
+
+        wakeLock.addEventListener('release', function() {
+          wakeLock = null;
+        });
+      }
+
+    } catch (err) {
+      log('屏幕保持唤醒不可用：', err.message);
+    }
+  }
+
+  // 恢复远端音频
+  async function resumeRemoteAudio() {
+
+    try {
+
+      if (audioContext && audioContext.state === 'suspended') {
+        await audioContext.resume();
+      }
+
+      if (audioRemote.srcObject && audioRemote.paused) {
+        await audioRemote.play();
+      }
+
+    } catch (err) {
+      log('后台音频恢复需要浏览器允许：', err.message);
+    }
+  }
+
+  document.addEventListener('visibilitychange', function() {
+
+    if (!document.hidden && callInProgress) {
+
+      resumeRemoteAudio();
+
+      requestWakeLock();
+
+      if (currentPC) {
+        showRTCStats();
+      }
+    }
+  });
+
+  window.addEventListener('pageshow', resumeRemoteAudio);
+
+  window.addEventListener('online', function() {
+
+    if (callInProgress) {
+      setStatus('网络已恢复，正在检查通话媒体...');
+    }
+  });
+
+  window.addEventListener('offline', function() {
+
+    if (callInProgress) {
+      setStatus('网络已断开，通话可能中断');
+    }
+  });
+
   function setStatus(message) {
+
     callStatus.textContent = message;
+
     console.log('[通话状态]', message);
   }
 
   function log(...args) {
+
     console.log('[WebRTC诊断]', ...args);
   }
 
   function showModal() {
+
     phoneModal.style.display = 'flex';
   }
 
   function hideModal() {
+
     phoneModal.style.display = 'none';
   }
 
   // 初始化 SIP
   function setupUA() {
+
     const socket = new JsSIP.WebSocketInterface(SIP_SERVER);
 
     const config = {
+
       sockets: [socket],
+
       uri: SIP_URI,
+
       password: SIP_PASSWORD,
+
       session_timers: false,
+
       register: true,
 
       pcConfig: {
+
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' }
         ],
+
         iceTransportPolicy: 'all'
       },
 
       connection_recovery_max_interval: 30,
+
       connection_recovery_min_interval: 2
     };
 
     ua = new JsSIP.UA(config);
 
     ua.on('connected', function() {
+
       log('SIP WebSocket 已连接');
+
       setStatus('服务器已连接，正在注册...');
     });
 
     ua.on('registered', function() {
+
       registered = true;
+
       setStatus('客服系统已就绪，可以拨号');
+
       openCall.disabled = false;
+
       log('SIP 注册成功');
     });
 
     ua.on('registrationFailed', function(e) {
+
       registered = false;
+
       console.error('[SIP注册失败]', e);
+
       setStatus('注册失败，请检查分机账号和密码');
     });
 
     ua.on('disconnected', function() {
+
       registered = false;
+
       setStatus('网络断开，正在等待重新连接');
     });
 
     ua.on('newRTCSession', function(e) {
+
       if (session && session !== e.session) {
+
         e.session.terminate();
+
         return;
       }
 
       session = e.session;
+
       callInProgress = true;
 
       log('新通话会话', e.originator);
 
       session.on('peerconnection', function(event) {
+
         const pc = event.peerconnection;
+
         currentPC = pc;
 
         log('PeerConnection 创建成功');
 
         // ICE Candidate 监听
         pc.addEventListener('icecandidate', function(e) {
+
           if (e.candidate) {
+
             log('ICE Candidate:', e.candidate.candidate);
+
           } else {
+
             log('ICE Candidate 收集完成');
           }
         });
 
         // ICE 状态
         pc.addEventListener('iceconnectionstatechange', function() {
+
           log('ICE Connection State:', pc.iceConnectionState);
         });
 
         pc.addEventListener('icegatheringstatechange', function() {
+
           log('ICE Gathering State:', pc.iceGatheringState);
         });
 
         // PeerConnection 状态
         pc.addEventListener('connectionstatechange', function() {
+
           log('PeerConnection State:', pc.connectionState);
         });
 
         pc.addEventListener('signalingstatechange', function() {
+
           log('Signaling State:', pc.signalingState);
         });
 
         // ICE 错误
         pc.addEventListener('icecandidateerror', function(e) {
+
           console.error('[ICE Candidate 错误]', {
+
             url: e.url,
+
             errorCode: e.errorCode,
+
             errorText: e.errorText
           });
         });
 
         // 远端音频轨道
         pc.addEventListener('track', function(e) {
+
           log('收到远端音轨:', e.track.kind);
+
           log('远端音轨状态:', e.track.readyState);
 
           if (e.streams && e.streams[0]) {
+
             audioRemote.srcObject = e.streams[0];
+
           } else {
+
             let stream = audioRemote.srcObject;
+
             if (!(stream instanceof MediaStream)) {
+
               stream = new MediaStream();
+
               audioRemote.srcObject = stream;
             }
+
             stream.addTrack(e.track);
           }
 
           audioRemote.autoplay = true;
+
           audioRemote.playsInline = true;
 
+          audioRemote.muted = false;
+
+          audioRemote.volume = 1;
+
+          try {
+
+            setupAudioGain();
+
+            updateVolume();
+
+            if (audioContext && audioContext.state === 'suspended') {
+              audioContext.resume();
+            }
+
+          } catch (gainErr) {
+
+            console.warn('音量增强初始化失败，使用浏览器默认音量', gainErr);
+          }
+
           audioRemote.play().then(function() {
+
             log('远端音频播放成功');
+
           }).catch(function(err) {
+
             console.error('[远端音频播放失败]', err);
+
             setStatus('通话已连接，请点击页面允许播放音频');
           });
 
           e.track.addEventListener('mute', function() {
+
             log('远端音轨静音');
           });
 
           e.track.addEventListener('unmute', function() {
+
             log('远端音轨恢复');
           });
 
           e.track.addEventListener('ended', function() {
+
             log('远端音轨结束');
           });
         });
 
-        // 输出协商 SDP，辅助排查媒体地址
+        // SDP 诊断
         pc.addEventListener('signalingstatechange', async function() {
+
           try {
+
             const local = pc.localDescription;
+
             const remote = pc.remoteDescription;
 
             if (local) {
               log('本地 SDP:', local.sdp);
             }
+
             if (remote) {
               log('远端 SDP:', remote.sdp);
             }
+
           } catch (err) {
+
             console.warn('SDP 读取失败', err);
           }
         });
       });
 
       session.on('progress', function() {
+
         setStatus('正在等待对方接听...');
       });
 
       session.on('accepted', function() {
+
         setStatus('通话已接通，正在检查音频...');
+
         hangupCall.style.display = 'block';
+
+        requestWakeLock();
+
+        resumeRemoteAudio();
+
         log('通话已接通');
       });
 
       session.on('confirmed', function() {
+
         log('SIP 会话确认');
       });
 
       session.on('ended', function() {
+
         setStatus('通话已结束');
+
         cleanupCall();
       });
 
       session.on('failed', function(e) {
+
         console.error('[通话失败]', e);
+
         setStatus('呼叫失败：' + (e.cause || '未知原因'));
+
         cleanupCall();
       });
     });
@@ -672,74 +953,133 @@ JsSIP.debug.enable('JsSIP:*');
 
   // 通话结束后清理
   function cleanupCall() {
+
     session = null;
+
     callInProgress = false;
+
     currentPC = null;
 
     hangupCall.style.display = 'none';
+
     audioRemote.pause();
+
     audioRemote.srcObject = null;
 
+    if (wakeLock) {
+
+      wakeLock.release().catch(function() {});
+
+      wakeLock = null;
+    }
+
     if (localStream) {
+
       localStream.getTracks().forEach(function(track) {
+
         track.stop();
       });
+
       localStream = null;
+    }
+
+    if (silentOscillator) {
+
+      try {
+        silentOscillator.stop();
+      } catch (e) {}
+
+      silentOscillator = null;
+
+      silentDestination = null;
     }
   }
 
-  // 采集 RTP 统计
+  // RTP 统计
   async function showRTCStats() {
+
     if (!currentPC) {
+
       log('当前没有 PeerConnection');
+
       return;
     }
 
     try {
+
       const stats = await currentPC.getStats();
 
       stats.forEach(function(report) {
-        if (report.type === 'candidate-pair' &&
-            (report.state === 'succeeded' || report.nominated)) {
+
+        if (
+          report.type === 'candidate-pair' &&
+          (report.state === 'succeeded' || report.nominated)
+        ) {
+
           log('ICE Candidate Pair:', {
+
             state: report.state,
+
             nominated: report.nominated,
+
             localCandidateId: report.localCandidateId,
+
             remoteCandidateId: report.remoteCandidateId,
+
             currentRoundTripTime: report.currentRoundTripTime
           });
         }
 
-        if (report.type === 'local-candidate' ||
-            report.type === 'remote-candidate') {
+        if (
+          report.type === 'local-candidate' ||
+          report.type === 'remote-candidate'
+        ) {
+
           log('Candidate 地址:', {
+
             type: report.type,
+
             address: report.address,
+
             port: report.port,
+
             protocol: report.protocol,
+
             candidateType: report.candidateType,
+
             relatedAddress: report.relatedAddress,
+
             relatedPort: report.relatedPort
           });
         }
 
         if (report.type === 'inbound-rtp' && report.kind === 'audio') {
+
           log('收到音频 RTP:', {
+
             packetsReceived: report.packetsReceived,
+
             bytesReceived: report.bytesReceived,
+
             packetsLost: report.packetsLost,
+
             jitter: report.jitter
           });
         }
 
         if (report.type === 'outbound-rtp' && report.kind === 'audio') {
+
           log('发送音频 RTP:', {
+
             packetsSent: report.packetsSent,
+
             bytesSent: report.bytesSent
           });
         }
       });
+
     } catch (err) {
+
       console.error('RTC Stats 获取失败', err);
     }
   }
@@ -750,137 +1090,213 @@ JsSIP.debug.enable('JsSIP:*');
   cancelDial.addEventListener('click', hideModal);
 
   phoneModal.addEventListener('click', function(e) {
-    if (e.target === phoneModal) hideModal();
+
+    if (e.target === phoneModal) {
+      hideModal();
+    }
   });
 
   // 拨号
   confirmDial.addEventListener('click', async function() {
+
     if (!ua || !ua.isRegistered() || !registered) {
+
       setStatus('SIP 尚未注册成功，暂时无法拨号');
+
       alert('客服系统尚未连接成功，请稍后重试');
+
       return;
     }
 
     if (callInProgress || session) {
+
       alert('当前已有通话，请先结束当前通话');
+
       return;
     }
 
     confirmDial.disabled = true;
+
     setStatus('正在申请麦克风权限...');
 
     try {
-      localStream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: false
-      });
+
+      setupAudioGain();
+
+      if (audioContext && audioContext.state === 'suspended') {
+        await audioContext.resume();
+      }
+
+    } catch (audioErr) {
+
+      log('音频初始化提示：', audioErr.message);
+    }
+
+    try {
+
+      // 优先申请麦克风
+      try {
+
+        localStream = await navigator.mediaDevices.getUserMedia({
+
+          audio: true,
+
+          video: false
+        });
+
+      } catch (micError) {
+
+        // 无麦克风时使用静音音轨
+        log('麦克风不可用，改用静音音轨建立接听通道：', micError.message);
+
+        localStream = createSilentAudioStream();
+
+        setStatus('未检测到麦克风，将以无麦克风模式呼叫（只能听，不能说）...');
+      }
 
       localStream.getAudioTracks().forEach(function(track) {
+
         log('本地麦克风:', {
+
           label: track.label,
+
           enabled: track.enabled,
+
           muted: track.muted,
+
           readyState: track.readyState
         });
       });
 
       hideModal();
+
       setStatus('正在呼叫客服 888888...');
 
       // 使用 JsSIP 建立 WebRTC 呼叫
       session = ua.call(CALL_TARGET, {
+
         mediaStream: localStream,
+
         mediaConstraints: {
+
           audio: true,
+
           video: false
         },
+
         pcConfig: {
+
           iceServers: [
             { urls: 'stun:stun.l.google.com:19302' }
           ],
+
           iceTransportPolicy: 'all'
         }
       });
 
     } catch (err) {
+
       console.error('[麦克风或呼叫错误]', err);
+
       setStatus('麦克风权限或呼叫失败');
+
       alert('请检查浏览器麦克风权限及 HTTPS 页面环境');
 
       if (localStream) {
+
         localStream.getTracks().forEach(track => track.stop());
+
         localStream = null;
       }
+
     } finally {
+
       confirmDial.disabled = false;
     }
   });
 
   // 挂断按钮
   hangupCall.addEventListener('click', function() {
+
     if (session) {
+
       log('用户主动挂断');
+
       session.terminate();
     }
   });
 
-  // 每隔几秒输出一次媒体统计
-  let statsTimer = null;
-
-  sessionStatsStart();
-
+  // 后台切回前台时检查媒体状态
   function sessionStatsStart() {
+
     document.addEventListener('visibilitychange', function() {
+
       if (!document.hidden && currentPC) {
+
         showRTCStats();
       }
     });
   }
 
-  const originalSetStatus = setStatus;
+  sessionStatsStart();
 
   // 在线客服
   serviceEntry.addEventListener('click', function() {
+
     chatBox.style.display =
       chatBox.style.display === 'block' ? 'none' : 'block';
   });
 
   chatClose.addEventListener('click', function() {
+
     chatBox.style.display = 'none';
   });
 
   chatPhone.addEventListener('click', showModal);
 
   function addMessage(content, type) {
+
     const row = document.createElement('div');
+
     row.className = 'message ' + type;
 
     const bubble = document.createElement('span');
+
     bubble.textContent = content;
 
     row.appendChild(bubble);
+
     chatMessages.appendChild(row);
+
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
   function sendChatMessage() {
+
     const content = chatInput.value.trim();
+
     if (!content) return;
 
     addMessage(content, 'user');
+
     chatInput.value = '';
   }
 
   sendMessage.addEventListener('click', sendChatMessage);
 
   chatInput.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') sendChatMessage();
+
+    if (e.key === 'Enter') {
+      sendChatMessage();
+    }
   });
 
-  openCall.disabled = false;
+  // 等待 SIP 注册成功后才允许拨号
+  openCall.disabled = true;
+
   setupUA();
 
-  // 浏览器 Console 输入 showRTCStats() 可随时查看媒体统计
+  // 控制台诊断接口
   window.showRTCStats = showRTCStats;
 
 })();
