@@ -100,7 +100,7 @@
       }
 
       function setupUA(){
-        const socket = new JsSIP.WebSocketInterface('wss://datou.myvnc.com/:8089/ws');
+        const socket = new JsSIP.WebSocketInterface('wss://datou.myvnc.com:8089/ws');
         const config = {
           sockets: [socket],
           uri: 'sip:101@datou.myvnc.com',
