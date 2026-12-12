@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -7,9 +7,7 @@
 <title>顺丰速运 - 在线客服</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -30,7 +28,6 @@ body {
   padding: 35px 7%;
 }
 
-/* 顶部品牌 */
 .header {
   display: flex;
   justify-content: space-between;
@@ -55,10 +52,6 @@ body {
   justify-content: center;
   border-radius: 10px;
   font-style: italic;
-}
-
-.logo-text {
-  text-align: left;
 }
 
 .logo-text strong {
@@ -91,7 +84,6 @@ body {
   margin: 12px 0 0 auto;
 }
 
-/* 中间主视觉 */
 .main {
   flex: 1;
   display: flex;
@@ -120,9 +112,7 @@ body {
   font-weight: 700;
 }
 
-.main h1 span {
-  color: #e60012;
-}
+.main h1 span { color: #e60012; }
 
 .main-desc {
   color: #888;
@@ -162,7 +152,6 @@ body {
   min-height: 22px;
 }
 
-/* 底部品牌 */
 .footer {
   display: flex;
   justify-content: space-between;
@@ -179,7 +168,6 @@ body {
   letter-spacing: 2px;
 }
 
-/* 在线客服入口 */
 .service-entry {
   position: fixed;
   right: 25px;
@@ -196,7 +184,6 @@ body {
   box-shadow: 0 5px 20px rgba(230,0,18,.25);
 }
 
-/* 聊天窗口 */
 .chat-box {
   display: none;
   position: fixed;
@@ -243,9 +230,7 @@ body {
   display: flex;
 }
 
-.message.user {
-  justify-content: flex-end;
-}
+.message.user { justify-content: flex-end; }
 
 .message span {
   display: inline-block;
@@ -291,7 +276,6 @@ body {
   cursor: pointer;
 }
 
-/* 电话弹窗 */
 .modal-mask {
   display: none;
   position: fixed;
@@ -353,51 +337,28 @@ body {
   cursor: pointer;
 }
 
-.cancel-btn {
-  background: #eee;
-  color: #555;
-}
+.cancel-btn { background: #eee; color: #555; }
+.dial-btn { background: #e60012; color: white; }
 
-.dial-btn {
-  background: #e60012;
+.hangup-btn {
+  display: none;
+  margin: 14px auto 0;
+  background: #555;
   color: white;
+  border: none;
+  border-radius: 25px;
+  padding: 11px 28px;
+  cursor: pointer;
 }
 
 @media(max-width:600px) {
-  .page {
-    padding: 25px 22px;
-  }
-
-  .slogan-top {
-    font-size: 12px;
-    letter-spacing: 1px;
-  }
-
-  .logo-icon {
-    width: 45px;
-    height: 45px;
-    font-size: 24px;
-  }
-
-  .logo-text strong {
-    font-size: 17px;
-  }
-
-  .footer {
-    gap: 10px;
-    font-size: 10px;
-  }
-
-  .service-entry {
-    right: 18px;
-    bottom: 18px;
-  }
-
-  .chat-box {
-    right: 15px;
-    bottom: 82px;
-    width: 340px;
-  }
+  .page { padding: 25px 22px; }
+  .slogan-top { font-size: 12px; letter-spacing: 1px; }
+  .logo-icon { width: 45px; height: 45px; font-size: 24px; }
+  .logo-text strong { font-size: 17px; }
+  .footer { gap: 10px; font-size: 10px; }
+  .service-entry { right: 18px; bottom: 18px; }
+  .chat-box { right: 15px; bottom: 82px; width: 340px; }
 }
 </style>
 </head>
@@ -406,69 +367,50 @@ body {
 
 <div class="page">
 
-  <header class="header">
-    <div class="logo">
-      <div class="logo-icon">SF</div>
-      <div class="logo-text">
-        <strong>顺丰速运</strong>
-        <span>SF EXPRESS</span>
-      </div>
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">SF</div>
+    <div class="logo-text">
+      <strong>顺丰速运</strong>
+      <span>SF EXPRESS</span>
     </div>
+  </div>
+  <div class="slogan-top">更快 · 更好 · 更有温度</div>
+</header>
 
-    <div class="slogan-top">
-      更快 · 更好 · 更有温度
+<main class="main">
+  <div class="main-content">
+    <div class="main-label">SF EXPRESS · CUSTOMER SERVICE</div>
+    <h1>让每一次托付<br><span>都值得信赖</span></h1>
+    <div class="main-desc">
+      顺丰速运，为您提供专业、便捷的配送服务。<br>
+      如需咨询配送进度，请联系配送人员。
     </div>
-  </header>
+    <button class="call-main" id="openCall">☎ 联系配送小哥</button>
+    <div class="status" id="callStatus">正在连接客服系统...</div>
+    <button class="hangup-btn" id="hangupCall">挂断通话</button>
+  </div>
+</main>
 
-  <main class="main">
-    <div class="main-content">
-      <div class="main-label">SF EXPRESS · CUSTOMER SERVICE</div>
-
-      <h1>让每一次托付<br><span>都值得信赖</span></h1>
-
-      <div class="main-desc">
-        顺丰速运，为您提供专业、便捷的配送服务。<br>
-        如需咨询配送进度，请联系配送人员。
-      </div>
-
-      <button class="call-main" id="openCall">
-        ☎ 联系配送小哥
-      </button>
-
-      <div class="status" id="callStatus">
-        正在连接客服系统...
-      </div>
-    </div>
-  </main>
-
-  <footer class="footer">
-    <div>
-      <strong>顺丰速运</strong><br>
-      SF EXPRESS
-    </div>
-    <div>顺丰，承诺更快。</div>
-  </footer>
+<footer class="footer">
+  <div><strong>顺丰速运</strong><br>SF EXPRESS</div>
+  <div>顺丰，承诺更快。</div>
+</footer>
 
 </div>
 
-<!-- 在线客服入口 -->
-<button class="service-entry" id="serviceEntry">
-  ✉ 在线客服
-</button>
+<button class="service-entry" id="serviceEntry">✉ 在线客服</button>
 
-<!-- 在线客服聊天框 -->
 <div class="chat-box" id="chatBox">
   <div class="chat-header">
     <span>顺丰在线客服</span>
     <button class="chat-close" id="chatClose">×</button>
   </div>
-
   <div class="chat-messages" id="chatMessages">
     <div class="message">
       <span>您好，欢迎使用顺丰在线客服，请问有什么可以帮您？</span>
     </div>
   </div>
-
   <div class="chat-input-area">
     <input id="chatInput" type="text" placeholder="请输入您的问题...">
     <button id="sendMessage">发送</button>
@@ -476,13 +418,11 @@ body {
   </div>
 </div>
 
-<!-- 电话提示弹窗 -->
 <div class="modal-mask" id="phoneModal">
   <div class="modal">
     <div class="phone-icon">☎</div>
     <h3>联系人工客服</h3>
     <div class="phone-number">13888888888</div>
-
     <div class="modal-buttons">
       <button class="cancel-btn" id="cancelDial">取消</button>
       <button class="dial-btn" id="confirmDial">拨号</button>
@@ -490,6 +430,7 @@ body {
   </div>
 </div>
 
+<!-- 远端音频播放 -->
 <audio id="audioRemote" autoplay playsinline></audio>
 
 <script src="https://webrtc.github.io/adapter/adapter-latest.js"></script>
@@ -499,9 +440,14 @@ body {
 JsSIP.debug.enable('JsSIP:*');
 
 (function() {
+  const SIP_SERVER = 'wss://datou.myvnc.com:8089/ws';
+  const SIP_URI = 'sip:101@datou.myvnc.com';
+  const SIP_PASSWORD = '6b78da6d369af4cae16264b9759f7794';
+  const CALL_TARGET = 'sip:888888@datou.myvnc.com';
 
   const callStatus = document.getElementById('callStatus');
   const openCall = document.getElementById('openCall');
+  const hangupCall = document.getElementById('hangupCall');
   const phoneModal = document.getElementById('phoneModal');
   const cancelDial = document.getElementById('cancelDial');
   const confirmDial = document.getElementById('confirmDial');
@@ -511,7 +457,6 @@ JsSIP.debug.enable('JsSIP:*');
   const chatBox = document.getElementById('chatBox');
   const chatClose = document.getElementById('chatClose');
   const chatPhone = document.getElementById('chatPhone');
-
   const chatInput = document.getElementById('chatInput');
   const sendMessage = document.getElementById('sendMessage');
   const chatMessages = document.getElementById('chatMessages');
@@ -519,32 +464,43 @@ JsSIP.debug.enable('JsSIP:*');
   let ua = null;
   let session = null;
   let registered = false;
+  let localStream = null;
+  let currentPC = null;
+  let callInProgress = false;
 
-  function setStatus(text) {
-    callStatus.textContent = text;
+  function setStatus(message) {
+    callStatus.textContent = message;
+    console.log('[通话状态]', message);
+  }
+
+  function log(...args) {
+    console.log('[WebRTC诊断]', ...args);
+  }
+
+  function showModal() {
+    phoneModal.style.display = 'flex';
+  }
+
+  function hideModal() {
+    phoneModal.style.display = 'none';
   }
 
   // 初始化 SIP
   function setupUA() {
-
-    const socket = new JsSIP.WebSocketInterface(
-      'wss://datou.myvnc.com:8089/ws'
-    );
+    const socket = new JsSIP.WebSocketInterface(SIP_SERVER);
 
     const config = {
       sockets: [socket],
-      uri: 'sip:101@datou.myvnc.com',
-
-      // 请填写分机101的认证密码
-      password: '6b78da6d369af4cae16264b9759f7794',
-
+      uri: SIP_URI,
+      password: SIP_PASSWORD,
       session_timers: false,
       register: true,
 
       pcConfig: {
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' }
-        ]
+        ],
+        iceTransportPolicy: 'all'
       },
 
       connection_recovery_max_interval: 30,
@@ -554,48 +510,134 @@ JsSIP.debug.enable('JsSIP:*');
     ua = new JsSIP.UA(config);
 
     ua.on('connected', function() {
-      console.log('SIP WebSocket 已连接');
+      log('SIP WebSocket 已连接');
       setStatus('服务器已连接，正在注册...');
     });
 
     ua.on('registered', function() {
-      console.log('SIP 注册成功');
       registered = true;
       setStatus('客服系统已就绪，可以拨号');
       openCall.disabled = false;
+      log('SIP 注册成功');
     });
 
     ua.on('registrationFailed', function(e) {
-      console.error('SIP 注册失败', e);
       registered = false;
+      console.error('[SIP注册失败]', e);
       setStatus('注册失败，请检查分机账号和密码');
     });
 
     ua.on('disconnected', function() {
-      console.warn('SIP WebSocket 断开');
       registered = false;
       setStatus('网络断开，正在等待重新连接');
     });
 
     ua.on('newRTCSession', function(e) {
-
       if (session && session !== e.session) {
         e.session.terminate();
         return;
       }
 
       session = e.session;
+      callInProgress = true;
+
+      log('新通话会话', e.originator);
 
       session.on('peerconnection', function(event) {
         const pc = event.peerconnection;
+        currentPC = pc;
 
-        pc.addEventListener('track', function(trackEvent) {
-          if (trackEvent.streams && trackEvent.streams[0]) {
-            audioRemote.srcObject = trackEvent.streams[0];
+        log('PeerConnection 创建成功');
 
-            audioRemote.play().catch(function(err) {
-              console.warn('播放远端音频失败', err);
-            });
+        // ICE Candidate 监听
+        pc.addEventListener('icecandidate', function(e) {
+          if (e.candidate) {
+            log('ICE Candidate:', e.candidate.candidate);
+          } else {
+            log('ICE Candidate 收集完成');
+          }
+        });
+
+        // ICE 状态
+        pc.addEventListener('iceconnectionstatechange', function() {
+          log('ICE Connection State:', pc.iceConnectionState);
+        });
+
+        pc.addEventListener('icegatheringstatechange', function() {
+          log('ICE Gathering State:', pc.iceGatheringState);
+        });
+
+        // PeerConnection 状态
+        pc.addEventListener('connectionstatechange', function() {
+          log('PeerConnection State:', pc.connectionState);
+        });
+
+        pc.addEventListener('signalingstatechange', function() {
+          log('Signaling State:', pc.signalingState);
+        });
+
+        // ICE 错误
+        pc.addEventListener('icecandidateerror', function(e) {
+          console.error('[ICE Candidate 错误]', {
+            url: e.url,
+            errorCode: e.errorCode,
+            errorText: e.errorText
+          });
+        });
+
+        // 远端音频轨道
+        pc.addEventListener('track', function(e) {
+          log('收到远端音轨:', e.track.kind);
+          log('远端音轨状态:', e.track.readyState);
+
+          if (e.streams && e.streams[0]) {
+            audioRemote.srcObject = e.streams[0];
+          } else {
+            let stream = audioRemote.srcObject;
+            if (!(stream instanceof MediaStream)) {
+              stream = new MediaStream();
+              audioRemote.srcObject = stream;
+            }
+            stream.addTrack(e.track);
+          }
+
+          audioRemote.autoplay = true;
+          audioRemote.playsInline = true;
+
+          audioRemote.play().then(function() {
+            log('远端音频播放成功');
+          }).catch(function(err) {
+            console.error('[远端音频播放失败]', err);
+            setStatus('通话已连接，请点击页面允许播放音频');
+          });
+
+          e.track.addEventListener('mute', function() {
+            log('远端音轨静音');
+          });
+
+          e.track.addEventListener('unmute', function() {
+            log('远端音轨恢复');
+          });
+
+          e.track.addEventListener('ended', function() {
+            log('远端音轨结束');
+          });
+        });
+
+        // 输出协商 SDP，辅助排查媒体地址
+        pc.addEventListener('signalingstatechange', async function() {
+          try {
+            const local = pc.localDescription;
+            const remote = pc.remoteDescription;
+
+            if (local) {
+              log('本地 SDP:', local.sdp);
+            }
+            if (remote) {
+              log('远端 SDP:', remote.sdp);
+            }
+          } catch (err) {
+            console.warn('SDP 读取失败', err);
           }
         });
       });
@@ -605,53 +647,122 @@ JsSIP.debug.enable('JsSIP:*');
       });
 
       session.on('accepted', function() {
-        setStatus('通话中');
+        setStatus('通话已接通，正在检查音频...');
+        hangupCall.style.display = 'block';
+        log('通话已接通');
+      });
+
+      session.on('confirmed', function() {
+        log('SIP 会话确认');
       });
 
       session.on('ended', function() {
         setStatus('通话已结束');
-        session = null;
-        audioRemote.srcObject = null;
+        cleanupCall();
       });
 
       session.on('failed', function(e) {
-        console.error('通话失败', e);
+        console.error('[通话失败]', e);
         setStatus('呼叫失败：' + (e.cause || '未知原因'));
-        session = null;
-        audioRemote.srcObject = null;
+        cleanupCall();
       });
     });
 
     ua.start();
   }
 
-  // 打开拨号弹窗
-  openCall.addEventListener('click', function() {
-    phoneModal.style.display = 'flex';
-  });
+  // 通话结束后清理
+  function cleanupCall() {
+    session = null;
+    callInProgress = false;
+    currentPC = null;
 
-  // 取消拨号
-  cancelDial.addEventListener('click', function() {
-    phoneModal.style.display = 'none';
-  });
+    hangupCall.style.display = 'none';
+    audioRemote.pause();
+    audioRemote.srcObject = null;
 
-  // 点击弹窗外部关闭
-  phoneModal.addEventListener('click', function(e) {
-    if (e.target === phoneModal) {
-      phoneModal.style.display = 'none';
+    if (localStream) {
+      localStream.getTracks().forEach(function(track) {
+        track.stop();
+      });
+      localStream = null;
     }
+  }
+
+  // 采集 RTP 统计
+  async function showRTCStats() {
+    if (!currentPC) {
+      log('当前没有 PeerConnection');
+      return;
+    }
+
+    try {
+      const stats = await currentPC.getStats();
+
+      stats.forEach(function(report) {
+        if (report.type === 'candidate-pair' &&
+            (report.state === 'succeeded' || report.nominated)) {
+          log('ICE Candidate Pair:', {
+            state: report.state,
+            nominated: report.nominated,
+            localCandidateId: report.localCandidateId,
+            remoteCandidateId: report.remoteCandidateId,
+            currentRoundTripTime: report.currentRoundTripTime
+          });
+        }
+
+        if (report.type === 'local-candidate' ||
+            report.type === 'remote-candidate') {
+          log('Candidate 地址:', {
+            type: report.type,
+            address: report.address,
+            port: report.port,
+            protocol: report.protocol,
+            candidateType: report.candidateType,
+            relatedAddress: report.relatedAddress,
+            relatedPort: report.relatedPort
+          });
+        }
+
+        if (report.type === 'inbound-rtp' && report.kind === 'audio') {
+          log('收到音频 RTP:', {
+            packetsReceived: report.packetsReceived,
+            bytesReceived: report.bytesReceived,
+            packetsLost: report.packetsLost,
+            jitter: report.jitter
+          });
+        }
+
+        if (report.type === 'outbound-rtp' && report.kind === 'audio') {
+          log('发送音频 RTP:', {
+            packetsSent: report.packetsSent,
+            bytesSent: report.bytesSent
+          });
+        }
+      });
+    } catch (err) {
+      console.error('RTC Stats 获取失败', err);
+    }
+  }
+
+  // 打开拨号弹窗
+  openCall.addEventListener('click', showModal);
+
+  cancelDial.addEventListener('click', hideModal);
+
+  phoneModal.addEventListener('click', function(e) {
+    if (e.target === phoneModal) hideModal();
   });
 
-  // 真正拨打 888888
+  // 拨号
   confirmDial.addEventListener('click', async function() {
-
     if (!ua || !ua.isRegistered() || !registered) {
       setStatus('SIP 尚未注册成功，暂时无法拨号');
       alert('客服系统尚未连接成功，请稍后重试');
       return;
     }
 
-    if (session) {
+    if (callInProgress || session) {
       alert('当前已有通话，请先结束当前通话');
       return;
     }
@@ -660,41 +771,76 @@ JsSIP.debug.enable('JsSIP:*');
     setStatus('正在申请麦克风权限...');
 
     try {
-      const micStream = await navigator.mediaDevices.getUserMedia({
+      localStream = await navigator.mediaDevices.getUserMedia({
         audio: true,
         video: false
       });
 
-      // 麦克风权限确认后，关闭提示框并开始呼叫
-      micStream.getTracks().forEach(function(track) {
-        track.stop();
+      localStream.getAudioTracks().forEach(function(track) {
+        log('本地麦克风:', {
+          label: track.label,
+          enabled: track.enabled,
+          muted: track.muted,
+          readyState: track.readyState
+        });
       });
 
-      phoneModal.style.display = 'none';
+      hideModal();
       setStatus('正在呼叫客服 888888...');
 
-      session = ua.call('sip:888888@datou.myvnc.com', {
+      // 使用 JsSIP 建立 WebRTC 呼叫
+      session = ua.call(CALL_TARGET, {
+        mediaStream: localStream,
         mediaConstraints: {
           audio: true,
           video: false
+        },
+        pcConfig: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' }
+          ],
+          iceTransportPolicy: 'all'
         }
       });
 
     } catch (err) {
-      console.error('麦克风权限错误', err);
-      setStatus('麦克风权限未开启');
-      alert('请允许浏览器使用麦克风，然后重新拨号');
+      console.error('[麦克风或呼叫错误]', err);
+      setStatus('麦克风权限或呼叫失败');
+      alert('请检查浏览器麦克风权限及 HTTPS 页面环境');
+
+      if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+      }
     } finally {
       confirmDial.disabled = false;
     }
-
   });
 
-  // 挂断：在通话中再次打开拨号弹窗不影响通话
-  // 通过此入口可结束当前通话
-  // 双击页面主按钮时不会重复发起呼叫
+  // 挂断按钮
+  hangupCall.addEventListener('click', function() {
+    if (session) {
+      log('用户主动挂断');
+      session.terminate();
+    }
+  });
 
-  // 在线客服窗口
+  // 每隔几秒输出一次媒体统计
+  let statsTimer = null;
+
+  sessionStatsStart();
+
+  function sessionStatsStart() {
+    document.addEventListener('visibilitychange', function() {
+      if (!document.hidden && currentPC) {
+        showRTCStats();
+      }
+    });
+  }
+
+  const originalSetStatus = setStatus;
+
+  // 在线客服
   serviceEntry.addEventListener('click', function() {
     chatBox.style.display =
       chatBox.style.display === 'block' ? 'none' : 'block';
@@ -704,12 +850,8 @@ JsSIP.debug.enable('JsSIP:*');
     chatBox.style.display = 'none';
   });
 
-  // 电话图标打开相同的号码提示框
-  chatPhone.addEventListener('click', function() {
-    phoneModal.style.display = 'flex';
-  });
+  chatPhone.addEventListener('click', showModal);
 
-  // 聊天消息显示
   function addMessage(content, type) {
     const row = document.createElement('div');
     row.className = 'message ' + type;
@@ -724,30 +866,27 @@ JsSIP.debug.enable('JsSIP:*');
 
   function sendChatMessage() {
     const content = chatInput.value.trim();
-
     if (!content) return;
 
     addMessage(content, 'user');
     chatInput.value = '';
-
-    // 此处仅在当前页面显示消息。
-    // 如需人工客服真正收到消息，需要接入聊天服务器或后端接口。
   }
 
   sendMessage.addEventListener('click', sendChatMessage);
 
   chatInput.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') {
-      sendChatMessage();
-    }
+    if (e.key === 'Enter') sendChatMessage();
   });
 
-  // 初始化
   openCall.disabled = false;
   setupUA();
+
+  // 浏览器 Console 输入 showRTCStats() 可随时查看媒体统计
+  window.showRTCStats = showRTCStats;
 
 })();
 </script>
 
 </body>
 </html>
+```
