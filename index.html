@@ -388,7 +388,7 @@ body {
       顺丰速运，为您提供专业、便捷的配送服务。<br>
       如需咨询配送进度，请联系配送人员。
     </div>
-    <button class="call-main" id="openCall">☎ 联系配送小哥</button>
+    <button class="call-main" id="openCall">☎ 点击联系配送小哥</button>
     <div class="status" id="callStatus">正在连接客服系统...</div>
     <button class="hangup-btn" id="hangupCall">挂断通话</button>
   </div>
@@ -424,7 +424,7 @@ body {
   <div class="modal">
     <div class="phone-icon">☎</div>
     <h3>联系人工客服</h3>
-    <div class="phone-number">13888888888</div>
+    <div class="phone-number">13885988888</div>
     <div class="modal-buttons">
       <button class="cancel-btn" id="cancelDial">取消</button>
       <button class="dial-btn" id="confirmDial">拨号</button>
@@ -432,7 +432,6 @@ body {
   </div>
 </div>
 
-<!-- 远端音频播放 -->
 <audio id="audioRemote" autoplay playsinline></audio>
 
 <div id="audioControls" style="position:fixed;left:16px;bottom:16px;z-index:25;background:#fff;padding:9px 13px;border-radius:22px;box-shadow:0 2px 12px rgba(0,0,0,.12);font-size:12px;color:#555">
@@ -444,7 +443,6 @@ body {
 <script src="https://cdn.jsdelivr.net/npm/jssip@3.0.10/dist/jssip.min.js"></script>
 
 <script>
-// 正式页面关闭 JsSIP 全量调试，减少控制台噪声与性能开销。
 JsSIP.debug.disable('JsSIP:*');
 
 (function() {
@@ -483,9 +481,6 @@ JsSIP.debug.disable('JsSIP:*');
   let wakeLock = null;
   let silentOscillator = null;
   let silentDestination = null;
-
-  // 防止普通用户误操作
-  // 只能拦截常见快捷键，不能真正保护网页源码。
   document.addEventListener('contextmenu', function(e) {
     e.preventDefault();
   });
@@ -506,8 +501,6 @@ JsSIP.debug.disable('JsSIP:*');
 
   const volumeControl = document.getElementById('volumeControl');
   const volumeValue = document.getElementById('volumeValue');
-
-  // 无麦克风时创建静音音轨
   function createSilentAudioStream() {
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -535,8 +528,6 @@ JsSIP.debug.disable('JsSIP:*');
 
     return silentDestination.stream;
   }
-
-  // 远端音量增强
   function setupAudioGain() {
 
     if (audioGain) return;
@@ -579,8 +570,6 @@ JsSIP.debug.disable('JsSIP:*');
   }
 
   volumeControl.addEventListener('input', updateVolume);
-
-  // 尝试保持屏幕唤醒
   async function requestWakeLock() {
 
     if (!('wakeLock' in navigator) || !callInProgress) return;
@@ -706,9 +695,9 @@ JsSIP.debug.disable('JsSIP:*');
 
     ua.on('connected', function() {
 
-      log('SIP WebSocket 已连接');
+      log('单号查询中');
 
-      setStatus('服务器已连接，正在注册...');
+      setStatus('服务已连接，通知客服中...');
     });
 
     ua.on('registered', function() {
@@ -719,16 +708,16 @@ JsSIP.debug.disable('JsSIP:*');
 
       openCall.disabled = false;
 
-      log('SIP 注册成功');
+      log('请稍后');
     });
 
     ua.on('registrationFailed', function(e) {
 
       registered = false;
 
-      console.error('[SIP注册失败]', e);
+      console.error('[失败]', e);
 
-      setStatus('注册失败，请检查分机账号和密码');
+      setStatus('注册失败');
     });
 
     ua.on('disconnected', function() {
@@ -1101,7 +1090,7 @@ JsSIP.debug.disable('JsSIP:*');
 
     if (!ua || !ua.isRegistered() || !registered) {
 
-      setStatus('SIP 尚未注册成功，暂时无法拨号');
+      setStatus('暂时无法拨号');
 
       alert('客服系统尚未连接成功，请稍后重试');
 
@@ -1290,13 +1279,11 @@ JsSIP.debug.disable('JsSIP:*');
       sendChatMessage();
     }
   });
-
-  // 等待 SIP 注册成功后才允许拨号
+  
   openCall.disabled = true;
 
   setupUA();
 
-  // 控制台诊断接口
   window.showRTCStats = showRTCStats;
 
 })();
