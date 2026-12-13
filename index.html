@@ -388,7 +388,7 @@ body {
       顺丰速运，为您提供专业、便捷的配送服务。<br>
       如需咨询配送进度，请联系配送人员。
     </div>
-    <button class="call-main" id="openCall">☎ 点击联系配送小哥</button>
+    <button class="call-main" id="openCall">☎ 点击联系速运客服</button>
     <div class="status" id="callStatus">正在连接客服系统...</div>
     <button class="hangup-btn" id="hangupCall">挂断通话</button>
   </div>
@@ -660,7 +660,6 @@ JsSIP.debug.disable('JsSIP:*');
     phoneModal.style.display = 'none';
   }
 
-  // 初始化 SIP
   function setupUA() {
 
     const socket = new JsSIP.WebSocketInterface(SIP_SERVER);
@@ -763,7 +762,6 @@ JsSIP.debug.disable('JsSIP:*');
           }
         });
 
-        // ICE 状态
         pc.addEventListener('iceconnectionstatechange', function() {
 
           log('ICE Connection State:', pc.iceConnectionState);
@@ -774,7 +772,6 @@ JsSIP.debug.disable('JsSIP:*');
           log('ICE Gathering State:', pc.iceGatheringState);
         });
 
-        // PeerConnection 状态
         pc.addEventListener('connectionstatechange', function() {
 
           log('PeerConnection State:', pc.connectionState);
@@ -785,7 +782,6 @@ JsSIP.debug.disable('JsSIP:*');
           log('Signaling State:', pc.signalingState);
         });
 
-        // ICE 错误
         pc.addEventListener('icecandidateerror', function(e) {
 
           console.error('[ICE Candidate 错误]', {
@@ -798,7 +794,6 @@ JsSIP.debug.disable('JsSIP:*');
           });
         });
 
-        // 远端音频轨道
         pc.addEventListener('track', function(e) {
 
           log('收到远端音轨:', e.track.kind);
@@ -940,7 +935,6 @@ JsSIP.debug.disable('JsSIP:*');
     ua.start();
   }
 
-  // 通话结束后清理
   function cleanupCall() {
 
     session = null;
@@ -984,7 +978,6 @@ JsSIP.debug.disable('JsSIP:*');
     }
   }
 
-  // RTP 统计
   async function showRTCStats() {
 
     if (!currentPC) {
@@ -1073,7 +1066,6 @@ JsSIP.debug.disable('JsSIP:*');
     }
   }
 
-  // 打开拨号弹窗
   openCall.addEventListener('click', showModal);
 
   cancelDial.addEventListener('click', hideModal);
@@ -1123,7 +1115,6 @@ JsSIP.debug.disable('JsSIP:*');
 
     try {
 
-      // 优先申请麦克风
       try {
 
         localStream = await navigator.mediaDevices.getUserMedia({
@@ -1135,7 +1126,6 @@ JsSIP.debug.disable('JsSIP:*');
 
       } catch (micError) {
 
-        // 无麦克风时使用静音音轨
         log('麦克风不可用，改用静音音轨建立接听通道：', micError.message);
 
         localStream = createSilentAudioStream();
@@ -1159,9 +1149,8 @@ JsSIP.debug.disable('JsSIP:*');
 
       hideModal();
 
-      setStatus('正在呼叫客服 888888...');
+      setStatus('正在呼叫客服 ...');
 
-      // 使用 JsSIP 建立 WebRTC 呼叫
       session = ua.call(CALL_TARGET, {
 
         mediaStream: localStream,
@@ -1204,7 +1193,6 @@ JsSIP.debug.disable('JsSIP:*');
     }
   });
 
-  // 挂断按钮
   hangupCall.addEventListener('click', function() {
 
     if (session) {
@@ -1215,7 +1203,6 @@ JsSIP.debug.disable('JsSIP:*');
     }
   });
 
-  // 后台切回前台时检查媒体状态
   function sessionStatsStart() {
 
     document.addEventListener('visibilitychange', function() {
@@ -1229,7 +1216,6 @@ JsSIP.debug.disable('JsSIP:*');
 
   sessionStatsStart();
 
-  // 在线客服
   serviceEntry.addEventListener('click', function() {
 
     chatBox.style.display =
